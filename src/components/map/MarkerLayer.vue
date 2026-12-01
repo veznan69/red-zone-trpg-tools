@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { Eye, EyeOff, Trash2 } from 'lucide-vue-next'
+import { useMapStore } from '../../stores/map'
+import type { MapMarker } from '../../types/map'
+
+const map = useMapStore()
+const kinds: Array<{ value: MapMarker['kind']; label: string }> = [
+  { value: 'note', label: '备注' },
+  { value: 'clue', label: '线索' },
+  { value: 'danger', label: '危险' },
+  { value: 'cover-half', label: '半掩体' },
+  { value: 'cover-full', label: '全掩体' },
+]
+</script>
+
+<template>
+  <div class="space-y-2">
+    <div v-for="marker in map.state.markers" :key="marker.id" class="rounded-lg border border-white/5 bg-void/40 p-2.5">
+      <div class="flex items-center gap-2">
+        <input
+          :value="marker.label"
+          class="min-w-0 flex-1 bg-transparent text-xs text-white outline-none"
+          @change="map.updateMarker(marker.id, { label: ($event.target as HTMLInputElement).value })"
+        />
+        <button type="button" class="text-muted hover:text-cyan" @click="map.updateMarker(marker.id, { visibleToPlayers: !marker.visibleToPlayers })">
+          <Eye v-if="marker.visibleToPlayers" class="h-3.5 w-3.5" />
+          <EyeOff v-else class="h-3.5 w-3.5" />
+        </button>
+        <button type="button" class="text-muted hover:text-danger" @click="map.removeMarker(marker.id)"><Trash2 class="h-3.5 w-3.5" /></button>
+      </div>
+      <select
+        :value="marker.kind"
+        class="hud-input mt-2 !py-1 !text-[10px]"
+        @change="map.updateMarker(marker.id, { kind: ($event.target as HTMLSelectElement).value as MapMarker['kind'] })"
+      >
+        <option v-for="kind in kinds" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
+      </select>
+    </div>
+    <p v-if="!map.state.markers.length" class="text-[11px] text-muted">还没有标记，选择“标记”工具后点击地图放置。</p>
+  </div>
+</template>

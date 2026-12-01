@@ -1,0 +1,61 @@
+.glass-panel {
+    @apply relative overflow-hidden rounded-2xl border border-white/10 bg-panel/70 backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 60px rgba(0, 0, 0, 0.35);
+  }
+
+  .glass-panel::after {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 top-0 h-px;
+    background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.6), transparent);
+  }
+
+  .neon-title {
+    @apply font-mono font-bold uppercase tracking-[0.18em] text-white;
+    text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 44px rgba(255, 43, 214, 0.25);
+  }
+
+  .neon-label {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em] text-cyan;
+  }
+
+  .neon-divider {
+    @apply h-px w-full;
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.55), rgba(255, 43, 214, 0.25), transparent);
+  }
+
+  .scanlines {
+    @apply pointer-events-none absolute inset-0 opacity-30;
+    background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 240, 255, 0.035) 3px 4px);
+  }
+
+  .hud-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-mist;
+  }
+
+  .hud-button {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-cyan/30 bg-cyan/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.16em] text-cyan transition-all duration-200 hover:border-cyan/70 hover:bg-cyan/20 hover:shadow-neon active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .hud-button-magenta {
+    @apply hud-button border-magenta/30 bg-magenta/10 text-magenta hover:border-magenta/70 hover:bg-magenta/20 hover:shadow-magenta;
+  }
+
+  .hud-input {
+    @apply w-full rounded-xl border border-white/10 bg-void/60 px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-muted focus:border-cyan/60 focus:ring-1 focus:ring-cyan/30;
+  }
+
+  .stat-card {
+    @apply glass-panel p-4 transition-transform duration-200 hover:-translate-y-0.5;
+  }
+
+  .danger-text {
+    @apply text-danger;
+  }
+
+  .success-text {
+    @apply text-mint;
+  }
+
+.warning-text {
+  @apply text-amber;
+}

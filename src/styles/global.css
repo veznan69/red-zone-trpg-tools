@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --background: 230 75% 4%;
+    --foreground: 195 100% 95%;
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-void text-mist font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.08), transparent 32%),
+      radial-gradient(circle at 88% 18%, rgba(255, 43, 214, 0.07), transparent 34%),
+      linear-gradient(rgba(0, 240, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.025) 1px, transparent 1px);
+    background-size: auto, auto, 32px 32px, 32px 32px;
+  }
+
+  ::selection {
+    @apply bg-cyan/30 text-white;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-white font-bold tracking-wide;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1a2440;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #294066;
+}
