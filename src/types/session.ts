@@ -38,6 +38,7 @@ export interface SessionState {
   members: Member[]
   characters: Record<string, Character>
   activeCharacterId?: string
+  initiativeTurn: number
   notes: string
   secrets: string
 }

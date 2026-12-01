@@ -2,9 +2,11 @@
 import { ref } from 'vue'
 import { UserPlus } from 'lucide-vue-next'
 import { useSessionStore } from '../../stores/session'
+import { useLanStore } from '../../stores/lan'
 import type { MemberStatus } from '../../types/session'
 
 const session = useSessionStore()
+const lan = useLanStore()
 const newName = ref('')
 
 const statusLabel: Record<MemberStatus, string> = {
@@ -24,7 +26,18 @@ const statusColor: Record<MemberStatus, string> = {
 function addMember() {
   if (!newName.value.trim()) return
   session.addMember(newName.value.trim())
+  if (lan.mode === 'client') lan.sendOp('session.addMember', { name: newName.value.trim() })
   newName.value = ''
+}
+
+function setStatus(id: string, status: MemberStatus) {
+  session.setMemberStatus(id, status)
+  if (lan.mode === 'client') lan.sendOp('session.setMemberStatus', { id, status })
+}
+
+function transfer(id: string, characterId: string) {
+  session.transferCharacter(id, characterId)
+  if (lan.mode === 'client') lan.sendOp('session.transferCharacter', { memberId: id, characterId })
 }
 </script>
 
@@ -51,14 +64,14 @@ function addMember() {
             :key="status"
             type="button"
             class="rounded-lg border border-white/10 px-2 py-1 font-mono text-[9px] text-muted transition-colors hover:border-cyan/40 hover:text-cyan"
-            @click="session.setMemberStatus(member.id, status)"
+            @click="setStatus(member.id, status)"
           >
             {{ statusLabel[status] }}
           </button>
           <select
             class="rounded-lg border border-white/10 bg-void px-2 py-1 font-mono text-[9px] text-mist"
             :value="member.characterId || ''"
-            @change="session.transferCharacter(member.id, ($event.target as HTMLSelectElement).value)"
+            @change="transfer(member.id, ($event.target as HTMLSelectElement).value)"
           >
             <option value="">移交角色…</option>
             <option v-for="char in Object.values(session.state.characters)" :key="char.id" :value="char.id">{{ char.name }}</option>

@@ -1,9 +1,22 @@
 <script setup lang="ts">
 import { Eye, EyeOff, Trash2 } from 'lucide-vue-next'
 import { useMapStore } from '../../stores/map'
+import { useLanStore } from '../../stores/lan'
 import type { MapMarker } from '../../types/map'
 
 const map = useMapStore()
+const lan = useLanStore()
+
+function patch(marker: MapMarker, change: Partial<MapMarker>) {
+  map.updateMarker(marker.id, change)
+  if (lan.mode === 'client') lan.sendOp('map.updateMarker', { id: marker.id, ...change })
+}
+
+function remove(marker: MapMarker) {
+  map.removeMarker(marker.id)
+  if (lan.mode === 'client') lan.sendOp('map.removeMarker', { id: marker.id })
+}
+
 const kinds: Array<{ value: MapMarker['kind']; label: string }> = [
   { value: 'note', label: '备注' },
   { value: 'clue', label: '线索' },
@@ -20,18 +33,18 @@ const kinds: Array<{ value: MapMarker['kind']; label: string }> = [
         <input
           :value="marker.label"
           class="min-w-0 flex-1 bg-transparent text-xs text-white outline-none"
-          @change="map.updateMarker(marker.id, { label: ($event.target as HTMLInputElement).value })"
+          @change="patch(marker, { label: ($event.target as HTMLInputElement).value })"
         />
-        <button type="button" class="text-muted hover:text-cyan" @click="map.updateMarker(marker.id, { visibleToPlayers: !marker.visibleToPlayers })">
+        <button type="button" class="text-muted hover:text-cyan" @click="patch(marker, { visibleToPlayers: !marker.visibleToPlayers })">
           <Eye v-if="marker.visibleToPlayers" class="h-3.5 w-3.5" />
           <EyeOff v-else class="h-3.5 w-3.5" />
         </button>
-        <button type="button" class="text-muted hover:text-danger" @click="map.removeMarker(marker.id)"><Trash2 class="h-3.5 w-3.5" /></button>
+        <button type="button" class="text-muted hover:text-danger" @click="remove(marker)"><Trash2 class="h-3.5 w-3.5" /></button>
       </div>
       <select
         :value="marker.kind"
         class="hud-input mt-2 !py-1 !text-[10px]"
-        @change="map.updateMarker(marker.id, { kind: ($event.target as HTMLSelectElement).value as MapMarker['kind'] })"
+        @change="patch(marker, { kind: ($event.target as HTMLSelectElement).value as MapMarker['kind'] })"
       >
         <option v-for="kind in kinds" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
       </select>

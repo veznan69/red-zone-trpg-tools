@@ -5,8 +5,12 @@ import { ATTRIBUTES, DV_TABLE, SKILLS } from '../../data/cyberpunk-red'
 import { resolveCheck, rollDie } from '../../lib/dice'
 import type { CheckResult } from '../../types/rules'
 import { useSessionStore } from '../../stores/session'
+import { useDiceStore } from '../../stores/dice'
+import { useLanStore } from '../../stores/lan'
 
 const session = useSessionStore()
+const dice = useDiceStore()
+const lan = useLanStore()
 const character = computed(() => session.activeCharacter())
 
 const attributeKey = ref('ref')
@@ -28,6 +32,16 @@ function check() {
     supplemental: supplemental.value,
     extraTime: extraTime.value,
   })
+  const attrLabel = ATTRIBUTES.find((item) => item.key === attributeKey.value)?.label || attributeKey.value
+  const skillLabel = SKILLS.find((item) => item.key === skillKey.value)?.label || skillKey.value
+  const payload = {
+    label: `${attrLabel} + ${skillLabel} 检定`,
+    values: [result.value.die],
+    sum: result.value.total,
+    source: 'check' as const,
+  }
+  dice.push(payload)
+  if (lan.mode === 'client') lan.sendOp('dice.push', payload)
 }
 </script>
 

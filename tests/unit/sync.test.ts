@@ -11,6 +11,7 @@ function makeSession(): SessionState {
     title: '测试会话',
     members: [],
     characters: {},
+    initiativeTurn: 0,
     notes: '',
     secrets: '',
   }

@@ -7,9 +7,15 @@ import { renderMap, type MapLayers } from '../../lib/map/render'
 import { cellKey, gridDistance, rangeBand } from '../../lib/map/gridMath'
 import { exportMapJSON, exportMapPNG } from '../../lib/map/exportMap'
 import MapToolbar from './MapToolbar.vue'
+import { useLanStore } from '../../stores/lan'
 
 const props = withDefaults(defineProps<{ readonly?: boolean }>(), { readonly: false })
 const map = useMapStore()
+const lan = useLanStore()
+
+function syncMap(action: string, payload: Record<string, unknown>) {
+  if (lan.mode === 'client') lan.sendOp(action, payload)
+}
 const host = ref<HTMLDivElement | null>(null)
 const status = ref('选择工具后点击地图；拖动棋子可调整位置，滚轮缩放。')
 const hoverCell = ref('')
@@ -50,10 +56,14 @@ function handleClick(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
 
   const tool = map.state.activeTool
   if (tool === 'token') {
-    map.addToken({ x: cell.x, y: cell.y, label: '新单位', color: '#F7FF4A', kind: 'npc', hp: 20, maxHp: 20, visibleToPlayers: true })
+    const payload = { x: cell.x, y: cell.y, label: '新单位', color: '#F7FF4A', kind: 'npc', hp: 20, maxHp: 20, visibleToPlayers: true }
+    map.addToken(payload)
+    syncMap('map.addToken', payload)
     status.value = '已放置棋子，可在右侧检查器中修改。'
   } else if (tool === 'marker') {
-    map.addMarker({ x: cell.x, y: cell.y, label: '新标记', kind: 'note', visibleToPlayers: true })
+    const payload = { x: cell.x, y: cell.y, label: '新标记', kind: 'note', visibleToPlayers: true }
+    map.addMarker(payload)
+    syncMap('map.addMarker', payload)
     status.value = '已放置标记。'
   } else if (tool === 'line') {
     if (!measureFrom.value) {
@@ -62,11 +72,13 @@ function handleClick(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     } else {
       const size = map.state.grid.cellSize
       const from = measureFrom.value
-      map.addLine({
+      const payload = {
         points: [from.x * size + size / 2, from.y * size + size / 2, cell.x * size + size / 2, cell.y * size + size / 2],
         color: '#00F0FF',
         visibleToPlayers: true,
-      })
+      }
+      map.addLine(payload)
+      syncMap('map.addLine', payload)
       measureFrom.value = null
       status.value = '连线已绘制。'
     }
@@ -81,11 +93,20 @@ function handleClick(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     }
   } else if (tool === 'fog') {
     map.toggleFog(cell.key)
+    syncMap('map.toggleFog', { cell: cell.key })
     status.value = '迷雾状态已更新。'
   } else if (tool === 'erase') {
     const before = map.state.tokens.length + map.state.markers.length
-    map.removeToken(map.state.tokens.find((token) => cellKey(token.x, token.y) === cell.key)?.id || '')
-    map.removeMarker(map.state.markers.find((marker) => cellKey(marker.x, marker.y) === cell.key)?.id || '')
+    const tokenId = map.state.tokens.find((token) => cellKey(token.x, token.y) === cell.key)?.id
+    const markerId = map.state.markers.find((marker) => cellKey(marker.x, marker.y) === cell.key)?.id
+    if (tokenId) {
+      map.removeToken(tokenId)
+      syncMap('map.removeToken', { id: tokenId })
+    }
+    if (markerId) {
+      map.removeMarker(markerId)
+      syncMap('map.removeMarker', { id: markerId })
+    }
     status.value = before === map.state.tokens.length + map.state.markers.length ? '此处没有可删除的图元。' : '已删除该位置的图元。'
   }
 }
@@ -144,9 +165,13 @@ onMounted(() => {
     const node = event.target as Konva.Group
     if (map.state.mode === 'grid') {
       const size = map.state.grid.cellSize
-      map.updateToken(id, { x: Math.round(node.x() / size - 0.5), y: Math.round(node.y() / size - 0.5) })
+      const payload = { x: Math.round(node.x() / size - 0.5), y: Math.round(node.y() / size - 0.5) }
+      map.updateToken(id, payload)
+      syncMap('map.updateToken', { id, ...payload })
     } else {
-      map.updateToken(id, { x: Math.round(node.x()), y: Math.round(node.y()) })
+      const payload = { x: Math.round(node.x()), y: Math.round(node.y()) }
+      map.updateToken(id, payload)
+      syncMap('map.updateToken', { id, ...payload })
     }
   })
   observer = new ResizeObserver(() => {

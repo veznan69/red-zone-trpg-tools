@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { nanoid } from 'nanoid'
 import type { Character, InitiativeEntry, Member, MemberStatus, Role, SessionState } from '../types/session'
 import { DEFAULT_ATTRIBUTES, DEFAULT_SKILLS } from '../data/cyberpunk-red'
+import { notifyStoreCommit } from '../lib/lan/commitHook'
 
 const SESSION_KEY = 'red-zone-session-v1'
 const INITIATIVE_KEY = 'red-zone-initiative-v1'
@@ -39,6 +40,7 @@ function defaultState(): SessionState {
     ],
     characters: { [character.id]: character },
     activeCharacterId: character.id,
+    initiativeTurn: 0,
     notes: '',
     secrets: '高架下 connection：义体医生“银牙”掌握本次委托的真实买家信息。',
   }
@@ -64,6 +66,7 @@ export const useSessionStore = defineStore('session', {
     persist() {
       localStorage.setItem(SESSION_KEY, JSON.stringify(this.state))
       localStorage.setItem(INITIATIVE_KEY, JSON.stringify(this.initiative))
+      notifyStoreCommit('session')
     },
     setRole(role: Role) {
       this.state.role = role
@@ -136,6 +139,11 @@ export const useSessionStore = defineStore('session', {
     },
     clearInitiative() {
       this.initiative = []
+      this.state.initiativeTurn = 0
+      this.persist()
+    },
+    setInitiativeTurn(turn: number) {
+      this.state.initiativeTurn = turn
       this.persist()
     },
     sortInitiative() {

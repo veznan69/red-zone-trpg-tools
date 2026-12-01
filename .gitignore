@@ -9,3 +9,16 @@ coverage
 .env
 .env.*
 !.env.example
+chrome-headless-shell-win64.zip
+pt.zip
+android/.gradle/
+android/local.properties
+android/.idea/
+android/build/
+android/app/build/
+android/app/release/
+android/captures/
+android/capacitor-cordova-android-plugins/build/
+*.iml
+.tmp_rulebook_text.txt
+tools/devHost.log

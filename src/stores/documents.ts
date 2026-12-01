@@ -4,6 +4,7 @@ import type { DocumentFormat, DocumentRecord, DocumentSearchResult, ImportProgre
 import { deleteDocument, loadDocuments, saveDocument } from '../lib/db'
 import { importDocument } from '../lib/importers'
 import { suggestTools } from '../lib/toolHints'
+import { notifyStoreCommit } from '../lib/lan/commitHook'
 
 const HTML_CACHE = new Map<string, string>()
 
@@ -85,6 +86,7 @@ export const useDocumentsStore = defineStore('documents', {
         }
       }
       this.progress = null
+      notifyStoreCommit('documents')
     },
     async remove(id: string) {
       const doc = this.documents.find((item) => item.id === id)
@@ -93,9 +95,11 @@ export const useDocumentsStore = defineStore('documents', {
       this.documents = this.documents.filter((item) => item.id !== id)
       HTML_CACHE.delete(id)
       if (this.currentId === id) this.currentId = ''
+      notifyStoreCommit('documents')
     },
     open(id: string) {
       this.currentId = id
+      notifyStoreCommit('documents')
     },
     toggleTool(id: string, toolId: string) {
       const doc = this.documents.find((item) => item.id === id)
@@ -103,6 +107,7 @@ export const useDocumentsStore = defineStore('documents', {
       doc.enabledTools = doc.enabledTools.includes(toolId)
         ? doc.enabledTools.filter((item) => item !== toolId)
         : [...doc.enabledTools, toolId]
+      notifyStoreCommit('documents')
     },
     applyImported(records: DocumentRecord[]) {
       this.documents = records

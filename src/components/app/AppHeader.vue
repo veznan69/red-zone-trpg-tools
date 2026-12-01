@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Download, Shield, UserRound } from 'lucide-vue-next'
 import { useSessionStore } from '../../stores/session'
+import ConnectionBadge from '../lan/ConnectionBadge.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +15,8 @@ const links = computed(() => [
   { name: 'gm', label: '主持人', show: isGM.value },
   { name: 'player', label: '玩家', show: true },
   { name: 'map', label: '地图', show: true },
+  { name: 'room', label: '房间', show: true },
+  { name: 'codex', label: '图鉴', show: true },
   { name: 'settings', label: '规则 / 同步', show: true },
 ].filter((item) => item.show))
 
@@ -48,6 +51,7 @@ function toggleRole() {
       </div>
 
       <div class="ml-auto flex items-center gap-2">
+        <ConnectionBadge />
         <span class="hud-chip hidden sm:inline-flex" :class="isGM ? 'text-magenta' : 'text-cyan'">
           <Shield v-if="isGM" class="h-3 w-3" />
           <UserRound v-else class="h-3 w-3" />

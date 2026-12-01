@@ -47,6 +47,37 @@ VITE_BASE_PATH=/你的仓库名/ npm run build
 
 若使用自定义域名并希望站点从根路径加载，可设置 `VITE_BASE_PATH=/`。
 
+## 安卓版与局域网房间
+
+项目不拆成两个工程：网页与安卓版共用同一套 `src`，Capacitor 生成的 `android/` 目录只承载原生宿主能力。
+
+开发环境：
+
+- Node.js 18+
+- Android Studio 或 Android SDK（建议 API 35）
+- JDK 17
+
+构建 debug APK：
+
+```bash
+npm install
+npm run cap:apk
+```
+
+也可先同步再在 Android Studio 中打开：
+
+```bash
+npm run cap:sync
+npm run cap:open
+```
+
+局域网使用：
+
+1. 主持人在安卓 App 中进入“房间”，设置 4 位以上 PIN 并开启房间。
+2. 房间开启后，App 会显示局域网 IP；主机服务以前台通知方式运行。
+3. 玩家在同一 Wi-Fi 下打开 `http://主机IP:8787`，或在 App 内输入 IP 与 PIN 加入。
+4. 剧本原始文件和地图图片不通过 WebSocket 同步，请各设备自行导入同一份文件。
+
 ## 同步数据的正确方式
 
 每台设备都是独立浏览器实例，没有实时同步：

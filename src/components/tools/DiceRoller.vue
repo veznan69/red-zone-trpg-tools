@@ -2,17 +2,26 @@
 import { ref } from 'vue'
 import { Dices, RotateCcw } from 'lucide-vue-next'
 import { rollDice } from '../../lib/dice'
+import { useDiceStore } from '../../stores/dice'
+import { useLanStore } from '../../stores/lan'
 
 const sides = ref(10)
 const count = ref(1)
 const modifier = ref(0)
-const history = ref<Array<{ id: number; label: string; values: number[]; sum: number }>>([])
+const dice = useDiceStore()
+const lan = useLanStore()
 
 function roll() {
   const values = rollDice(Math.max(1, Math.min(20, count.value)), sides.value, modifier.value)
   const sum = values.reduce((total, value) => total + value, 0)
-  history.value.unshift({ id: Date.now(), label: `${count.value}d${sides.value}${modifier.value ? (modifier.value > 0 ? '+' : '') + modifier.value : ''}`, values, sum })
-  history.value = history.value.slice(0, 12)
+  const label = `${count.value}d${sides.value}${modifier.value ? (modifier.value > 0 ? '+' : '') + modifier.value : ''}`
+  dice.push({ label, values, sum, source: 'dice' })
+  if (lan.mode === 'client') lan.sendOp('dice.push', { label, values, sum, source: 'dice' })
+}
+
+function clear() {
+  dice.clear()
+  if (lan.mode === 'client') lan.sendOp('dice.clear', {})
 }
 </script>
 
@@ -41,13 +50,13 @@ function roll() {
       <Dices class="h-4 w-4" />投掷骰子
     </button>
 
-    <div v-if="history.length" class="space-y-1.5">
-      <div v-for="item in history" :key="item.id" class="flex items-center justify-between rounded-lg border border-white/5 bg-void/50 px-3 py-2">
+    <div v-if="dice.events.length" class="space-y-1.5">
+      <div v-for="item in dice.events" :key="item.id" class="flex items-center justify-between rounded-lg border border-white/5 bg-void/50 px-3 py-2">
         <span class="font-mono text-[10px] text-muted">{{ item.label }}</span>
         <span class="font-mono text-sm text-white">{{ item.values.join(' · ') }}</span>
         <span class="font-mono text-sm font-bold text-cyan">{{ item.sum }}</span>
       </div>
-      <button type="button" class="flex items-center gap-1 text-[10px] text-muted hover:text-mist" @click="history = []">
+      <button type="button" class="flex items-center gap-1 text-[10px] text-muted hover:text-mist" @click="clear">
         <RotateCcw class="h-3 w-3" />清空记录
       </button>
     </div>

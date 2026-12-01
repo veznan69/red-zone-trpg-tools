@@ -45,6 +45,7 @@ export type FogCell = string
 
 export interface MapState {
   version: number
+  title?: string
   mode: MapMode
   grid: GridConfig
   image?: ImageConfig

@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, Map, Settings, Swords, UserRound } from 'lucide-vue-next'
+import { BookOpen, Home, Map, Radio, Settings, Swords, UserRound } from 'lucide-vue-next'
 import AppHeader from './components/app/AppHeader.vue'
 import { useSessionStore } from './stores/session'
+import { useLanStore } from './stores/lan'
 
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
+const lan = useLanStore()
+
+onMounted(() => lan.initialize())
 
 const navItems = computed(() => [
   { name: 'home', label: '终端', icon: Home },
   { name: 'gm', label: '主持', icon: Swords },
   { name: 'player', label: '玩家', icon: UserRound },
   { name: 'map', label: '地图', icon: Map },
+  { name: 'room', label: '房间', icon: Radio },
+  { name: 'codex', label: '图鉴', icon: BookOpen },
   { name: 'settings', label: '设置', icon: Settings },
 ])
 
@@ -36,7 +42,7 @@ const currentRole = computed(() => (session.state.role === 'gm' ? 'GM' : '玩家
       class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-panel/95 backdrop-blur-xl md:hidden"
       aria-label="主导航"
     >
-      <div class="grid grid-cols-5">
+      <div class="grid grid-cols-7">
         <button
           v-for="item in navItems"
           :key="item.name"

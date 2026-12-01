@@ -1,12 +1,15 @@
 import { defineStore } from 'pinia'
 import { nanoid } from 'nanoid'
 import type { FogCell, ImageConfig, MapLine, MapMarker, MapMode, MapState, MapTool, MapToken } from '../types/map'
+import { notifyStoreCommit } from '../lib/lan/commitHook'
 
 const MAP_KEY = 'red-zone-map-v1'
+const MAP_LIBRARY_KEY = 'red-zone-map-library-v1'
 
 function defaultMap(): MapState {
   return {
     version: 1,
+    title: '霓虹雨夜 · 仓库区',
     mode: 'grid',
     grid: { cellSize: 44, cols: 20, rows: 14 },
     tokens: [
@@ -38,11 +41,56 @@ function readMap(): MapState {
   }
 }
 
+function readLibrary(): MapState[] {
+  const raw = localStorage.getItem(MAP_LIBRARY_KEY)
+  if (!raw) return []
+  try {
+    return JSON.parse(raw) as MapState[]
+  } catch (error) {
+    console.error('地图库解析失败', error)
+    return []
+  }
+}
+
 export const useMapStore = defineStore('map', {
-  state: () => ({ state: readMap() }),
+  state: () => ({
+    state: readMap(),
+    library: readLibrary(),
+    activeId: localStorage.getItem('red-zone-map-active-v1') || '',
+  }),
   actions: {
     persist() {
       localStorage.setItem(MAP_KEY, JSON.stringify(this.state))
+      notifyStoreCommit('map')
+    },
+    persistLibrary() {
+      localStorage.setItem(MAP_LIBRARY_KEY, JSON.stringify(this.library))
+      localStorage.setItem('red-zone-map-active-v1', this.activeId)
+    },
+    setTitle(title: string) {
+      this.state.title = title
+      this.persist()
+    },
+    saveToLibrary() {
+      const entry = JSON.parse(JSON.stringify(this.state)) as MapState
+      const index = this.library.findIndex((item) => item.title === entry.title)
+      if (index >= 0) this.library[index] = entry
+      else this.library.push(entry)
+      this.activeId = entry.title || ''
+      this.persistLibrary()
+    },
+    selectFromLibrary(title: string) {
+      const entry = this.library.find((item) => item.title === title)
+      if (!entry) return
+      this.state = JSON.parse(JSON.stringify(entry)) as MapState
+      this.activeId = title
+      this.persist()
+      this.persistLibrary()
+    },
+    removeFromLibrary(title: string) {
+      this.library = this.library.filter((item) => item.title !== title)
+      if (this.activeId === title) this.activeId = ''
+      this.persistLibrary()
     },
     setMode(mode: MapMode) {
       this.state.mode = mode
