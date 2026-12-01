@@ -8,10 +8,18 @@ export interface LanClientHandlers {
   onError: (message: string) => void
 }
 
+function connectionError(url: string): string {
+  if (url.includes('127.0.0.1') || url.includes('localhost')) {
+    return '未检测到本机 Node 主机：请先在电脑上运行 npm run dev:host，或使用安卓 App 开房'
+  }
+  return '无法连接房间主机：请检查 IP、端口与 PIN'
+}
+
 export class LanClient {
   private socket: WebSocket | null = null
   private reconnectTimer: number | null = null
   private manualClose = false
+  private everConnected = false
 
   constructor(
     private readonly url: string,
@@ -25,19 +33,29 @@ export class LanClient {
     this.handlers.onStatus('reconnecting')
     try {
       this.socket = new WebSocket(this.url)
-    } catch (error) {
+    } catch {
       this.handlers.onStatus('error')
-      this.handlers.onError(error instanceof Error ? error.message : '连接地址无效')
+      this.handlers.onError(connectionError(this.url))
       return
     }
     this.socket.onopen = () => {
+      this.everConnected = true
       this.handlers.onStatus('connected')
       this.socket?.send(makeHello(this.pin, this.role))
     }
     this.socket.onmessage = (event) => this.receive(String(event.data))
-    this.socket.onerror = () => this.handlers.onError('WebSocket 连接异常')
+    this.socket.onerror = () => {
+      const message = connectionError(this.url)
+      this.handlers.onStatus('error')
+      this.handlers.onError(message)
+    }
     this.socket.onclose = () => {
       if (this.manualClose) return
+      if (!this.everConnected) {
+        this.handlers.onStatus('error')
+        this.handlers.onError(connectionError(this.url))
+        return
+      }
       this.handlers.onStatus('reconnecting')
       this.scheduleReconnect()
     }
@@ -82,7 +100,7 @@ export class LanClient {
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectTimer !== null) return
+    if (this.reconnectTimer !== null || !this.everConnected) return
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null
       if (!this.manualClose) this.connect()

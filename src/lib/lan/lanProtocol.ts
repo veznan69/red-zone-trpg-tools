@@ -51,3 +51,33 @@ export function makeHello(pin: string, roleValue: 'gm' | 'player'): string {
 export function makeOp(id: string, action: string, payload: Record<string, unknown>): string {
   return JSON.stringify({ type: 'op', version: LAN_PROTOCOL_VERSION, id, action, payload })
 }
+
+export interface RoomInvite {
+  host: string
+  pin: string
+  role: 'gm' | 'player'
+}
+
+export function parseRoomInvite(query: string): Partial<RoomInvite> {
+  const normalized = query.startsWith('#') ? query.slice(1) : query
+  const queryIndex = normalized.indexOf('?')
+  const params = new URLSearchParams(queryIndex >= 0 ? normalized.slice(queryIndex + 1) : normalized)
+  const host = params.get('host') || ''
+  const pin = params.get('pin') || ''
+  const roleValue = params.get('role')
+  const result: Partial<RoomInvite> = {}
+  if (host) result.host = host
+  if (pin) result.pin = pin
+  if (roleValue === 'gm' || roleValue === 'player') result.role = roleValue
+  return result
+}
+
+export function roomInviteUrl(host: string, pin: string, role: 'gm' | 'player'): string {
+  const params = new URLSearchParams({ host, pin, role })
+  const base = `${window.location.origin}${window.location.pathname}`
+  return `${base}#/room?${params.toString()}`
+}
+
+export function roomAddressUrl(host: string): string {
+  return `http://${host.replace(/^https?:\/\//, '').replace(/\/$/, '')}:8787`
+}

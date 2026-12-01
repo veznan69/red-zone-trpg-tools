@@ -21,6 +21,8 @@ async function exportAll() {
     session: session.state,
     initiative: session.initiative,
     map: map.state,
+    mapLibrary: map.library,
+    mapActiveId: map.activeId,
     documents: documents.documents,
   })
   downloadBundle(bundle, `red-zone-${slugify(session.state.title)}-${new Date().toISOString().slice(0, 10)}.json`)
@@ -37,8 +39,9 @@ async function importAll(event: Event) {
     const bundle = parseBundle(await file.text())
     session.applyImported(bundle.session.state, bundle.session.initiative)
     map.applyImported(bundle.map)
+    map.applyImportedLibrary(bundle.mapLibrary || [], bundle.mapActiveId || '')
     documents.applyImported(bundle.documents)
-    message.value = `已导入：${bundle.session.state.title}（${bundle.documents.length} 份文档）`
+    message.value = `已导入：${bundle.session.state.title}（${bundle.documents.length} 份文档，${bundle.mapLibrary?.length || 0} 张地图）`
   } catch (reason) {
     error.value = reason instanceof Error ? `导入失败：${reason.message}` : '导入失败：文件格式不正确'
     console.error('同步文件导入失败', reason)

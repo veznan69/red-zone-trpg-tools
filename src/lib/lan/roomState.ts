@@ -19,19 +19,32 @@ export function buildSnapshot(): RoomSnapshot {
     session: clone(sessionState),
     initiative: clone(session.initiative),
     map: clone(map.state),
+    mapLibrary: clone(map.library),
+    mapActiveId: map.activeId,
     documents: clone(documents.documents),
     currentDocumentId: documents.currentId,
     dice: clone(dice.events),
   }
 }
 
+function visibleMap<T extends RoomSnapshot['map']>(mapState: T, viewerRole: 'gm' | 'player'): T {
+  if (viewerRole === 'gm') return mapState
+  return {
+    ...mapState,
+    tokens: mapState.tokens.filter((token) => token.visibleToPlayers),
+    markers: mapState.markers.filter((marker) => marker.visibleToPlayers),
+    lines: mapState.lines.filter((line) => line.visibleToPlayers),
+  }
+}
+
 export function publicSnapshot(snapshot: RoomSnapshot, viewerRole: 'gm' | 'player'): RoomSnapshot {
   const safe = clone(snapshot)
+  safe.mapLibrary = Array.isArray(safe.mapLibrary) ? safe.mapLibrary : []
+  safe.mapActiveId = safe.mapActiveId || ''
   if (viewerRole === 'player') {
     safe.session.secrets = ''
-    safe.map.tokens = safe.map.tokens.filter((token) => token.visibleToPlayers)
-    safe.map.markers = safe.map.markers.filter((marker) => marker.visibleToPlayers)
-    safe.map.lines = safe.map.lines.filter((line) => line.visibleToPlayers)
+    safe.map = visibleMap(safe.map, viewerRole)
+    safe.mapLibrary = safe.mapLibrary.map((entry) => visibleMap(entry, viewerRole))
   }
   return safe
 }
@@ -45,6 +58,7 @@ export function applySnapshot(snapshot: RoomSnapshot, viewerRole: 'gm' | 'player
   withRemoteApply(() => {
     session.applyImported({ ...safe.session, role: session.state.role }, safe.initiative)
     map.applyImported(safe.map)
+    map.applyImportedLibrary(safe.mapLibrary, safe.mapActiveId)
     documents.applyImported(safe.documents)
     if (safe.currentDocumentId) documents.open(safe.currentDocumentId)
     dice.applyImported(safe.dice)

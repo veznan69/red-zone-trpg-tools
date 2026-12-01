@@ -66,6 +66,7 @@ export const useMapStore = defineStore('map', {
     persistLibrary() {
       localStorage.setItem(MAP_LIBRARY_KEY, JSON.stringify(this.library))
       localStorage.setItem('red-zone-map-active-v1', this.activeId)
+      notifyStoreCommit('map')
     },
     setTitle(title: string) {
       this.state.title = title
@@ -161,6 +162,11 @@ export const useMapStore = defineStore('map', {
     applyImported(state: MapState) {
       this.state = state
       this.persist()
+    },
+    applyImportedLibrary(library: MapState[], activeId = '') {
+      this.library = Array.isArray(library) ? library : []
+      this.activeId = activeId || ''
+      this.persistLibrary()
     },
     reset() {
       this.state = defaultMap()

@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Copy, Radio, RefreshCw, Server, Wifi } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { Copy, Info, Link2, Radio, RefreshCw, Server, Wifi } from 'lucide-vue-next'
 import { useLanStore } from '../../stores/lan'
+import { roomAddressUrl, roomInviteUrl } from '../../lib/lan/lanProtocol'
 import Button from '../ui/Button.vue'
 import Input from '../ui/Input.vue'
+import RoomQrCode from './RoomQrCode.vue'
 
 const lan = useLanStore()
 const pin = ref(lan.pin)
 const host = ref(lan.hostIp)
-const role = ref<'gm' | 'player'>('player')
+const role = ref<'gm' | 'player'>(lan.inviteRole)
+
+const address = computed(() => lan.hostIp ? roomAddressUrl(lan.hostIp) : '')
+const inviteLink = computed(() => lan.hostIp ? roomInviteUrl(lan.hostIp, lan.pin, role.value) : '')
+
+onMounted(() => {
+  lan.applyInvite(window.location.hash)
+  pin.value = lan.pin
+  host.value = lan.hostIp
+  role.value = lan.inviteRole
+})
 
 async function start() {
   await lan.openRoom(pin.value)
@@ -19,7 +31,11 @@ async function join() {
 }
 
 async function copy(value: string) {
-  await navigator.clipboard.writeText(value)
+  try {
+    await navigator.clipboard.writeText(value)
+  } catch (error) {
+    console.error('复制失败', error)
+  }
 }
 </script>
 
@@ -37,14 +53,25 @@ async function copy(value: string) {
         </Button>
         <Button variant="ghost" :disabled="lan.mode !== 'host'" @click="lan.closeRoom()">关闭房间</Button>
       </div>
-      <div v-if="lan.mode === 'host'" class="mt-4 space-y-2 rounded-lg border border-white/10 bg-void/50 p-3 text-[11px]">
-        <p class="flex items-center justify-between font-mono text-mist">
-          局域网地址 <span>{{ lan.hostIp || '获取中' }}:8787</span>
-          <button type="button" class="text-cyan" @click="copy(`${lan.hostIp}:8787`)"><Copy class="h-3.5 w-3.5" /></button>
-        </p>
-        <p class="font-mono text-mist">WebSocket 端口 <span>{{ 8788 }}</span></p>
-        <p class="font-mono text-mist">PIN <span>{{ lan.pin }}</span></p>
+      <div v-if="lan.mode === 'host'" class="mt-4 grid gap-3 rounded-lg border border-white/10 bg-void/50 p-3 text-[11px] sm:grid-cols-[1fr_168px]">
+        <div class="space-y-2">
+          <p class="flex items-center justify-between font-mono text-mist">
+            局域网地址 <span>{{ address || '获取中' }}</span>
+            <button v-if="address" type="button" class="text-cyan" @click="copy(address)"><Copy class="h-3.5 w-3.5" /></button>
+          </p>
+          <p class="flex items-center justify-between font-mono text-mist">
+            加入链接（含 PIN，勿公开） <span>{{ inviteLink ? '已生成' : '获取中' }}</span>
+            <button v-if="inviteLink" type="button" class="text-cyan" @click="copy(inviteLink)"><Link2 class="h-3.5 w-3.5" /></button>
+          </p>
+          <p class="font-mono text-mist">WebSocket 端口 <span>8788</span></p>
+          <p class="font-mono text-mist">PIN <span>{{ lan.pin }}</span></p>
+          <p class="leading-5 text-muted">二维码只包含局域网地址，不含 PIN；扫码后仍需手动输入主持人提供的 PIN。</p>
+        </div>
+        <RoomQrCode :value="address" />
       </div>
+      <p v-if="lan.error" class="mt-4 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-[11px] leading-5 text-danger">
+        <Info class="mt-0.5 h-3.5 w-3.5 shrink-0" />{{ lan.error }}
+      </p>
     </section>
 
     <section class="rounded-xl border border-cyan/20 bg-cyan/5 p-4">
@@ -82,6 +109,9 @@ async function copy(value: string) {
           <span class="font-mono text-muted">{{ room.host }}</span>
         </button>
       </div>
+      <p class="mt-4 text-[11px] leading-5 text-muted">
+        浏览器不能直接扫描 NSD 服务；请用安卓 App 开房或手动输入主机 IP。收到加入链接后，主机、PIN 与身份会自动预填。
+      </p>
     </section>
   </div>
 </template>

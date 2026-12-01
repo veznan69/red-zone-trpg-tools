@@ -40,6 +40,34 @@ describe('会话同步文件', () => {
     expect(parsed.session.state.title).toBe('测试会话')
   })
 
+  it('导出地图库与当前地图编号', () => {
+    const library = [{ ...makeMap(), title: '仓库区' }]
+    const bundle = buildBundle({
+      session: makeSession(),
+      initiative: [],
+      map: makeMap(),
+      mapLibrary: library,
+      mapActiveId: '仓库区',
+      documents: [],
+    })
+    const parsed = parseBundle(JSON.stringify(bundle))
+    expect(parsed.mapLibrary).toHaveLength(1)
+    expect(parsed.mapActiveId).toBe('仓库区')
+  })
+
+  it('兼容缺少地图库字段的旧文件', () => {
+    const legacy = {
+      version: SYNC_VERSION,
+      exportedAt: Date.now(),
+      session: { title: '旧会话', state: makeSession(), initiative: [] },
+      map: makeMap(),
+      documents: [],
+    }
+    const parsed = parseBundle(JSON.stringify(legacy))
+    expect(parsed.mapLibrary).toBeUndefined()
+    expect(parsed.mapActiveId).toBeUndefined()
+  })
+
   it('拒绝不兼容的版本', () => {
     expect(() => parseBundle(JSON.stringify({ version: 99 }))).toThrow()
   })

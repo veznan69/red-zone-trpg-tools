@@ -18,6 +18,8 @@ export interface RoomSnapshot {
   session: Omit<SessionState, 'role'>
   initiative: InitiativeEntry[]
   map: MapState
+  mapLibrary: MapState[]
+  mapActiveId: string
   documents: DocumentRecord[]
   currentDocumentId: string
   dice: DiceEvent[]

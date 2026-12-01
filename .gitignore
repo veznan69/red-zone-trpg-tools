@@ -22,3 +22,12 @@ android/capacitor-cordova-android-plugins/build/
 *.iml
 .tmp_rulebook_text.txt
 tools/devHost.log
+.codebuddy/
+android-studio-*.exe
+commandlinetools-*.zip
+gradle-*-all.zip
+red-zone-debug.apk
+red-zone-debug.apk.*
+*.pdf
+*会话记录_*.json
+跑团网页可行性分析_*.json

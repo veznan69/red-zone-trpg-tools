@@ -10,6 +10,8 @@ export const syncSchema = z.object({
   exportedAt: z.number(),
   session: z.object({ title: z.string(), state: z.custom<SessionState>(), initiative: z.array(z.custom<InitiativeEntry>()) }),
   map: z.custom<MapState>(),
+  mapLibrary: z.array(z.custom<MapState>()).optional(),
+  mapActiveId: z.string().optional(),
   documents: z.array(z.custom<DocumentRecord>()),
 })
 
@@ -19,6 +21,8 @@ export interface BundleInput {
   session: SessionState
   initiative: InitiativeEntry[]
   map: MapState
+  mapLibrary?: MapState[]
+  mapActiveId?: string
   documents: DocumentRecord[]
 }
 
@@ -32,6 +36,8 @@ export function buildBundle(input: BundleInput): SyncBundle {
       initiative: input.initiative,
     },
     map: input.map,
+    mapLibrary: input.mapLibrary || [],
+    mapActiveId: input.mapActiveId || '',
     documents: input.documents,
   }
 }

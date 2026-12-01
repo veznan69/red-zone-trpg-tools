@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { nanoid } from 'nanoid'
 import type { ConnectionStatus, RoomInfo, RoomMode } from '../types/lan'
 import { LanClient } from '../lib/lan/lanClient'
-import { makeOp } from '../lib/lan/lanProtocol'
+import { makeOp, parseRoomInvite } from '../lib/lan/lanProtocol'
 import { applyOperation, applySnapshot, buildSnapshot } from '../lib/lan/roomState'
 import { setCommitListener } from '../lib/lan/commitHook'
 import { isNative } from '../plugins/lanHost'
@@ -28,12 +28,17 @@ export const useLanStore = defineStore('lan', {
     hostIp: '',
     rooms: [] as RoomInfo[],
     error: '',
+    inviteRole: 'player' as 'gm' | 'player',
     lastSyncAt: 0,
   }),
   actions: {
-    async initialize() {
+    async initialize(inviteQuery = '') {
+      const invite = parseRoomInvite(inviteQuery || window.location.hash)
+      if (invite.host) this.hostIp = invite.host
+      if (invite.pin) this.pin = invite.pin
+      if (invite.role) this.inviteRole = invite.role
       const status = await getHostStatus()
-      if (status.running) {
+      if (status.running && !invite.host) {
         this.mode = 'host'
         this.hostIp = status.ip
         this.pin = status.pin || this.pin
@@ -42,6 +47,12 @@ export const useLanStore = defineStore('lan', {
       roomsListener = await onRoomsFound((event) => {
         this.rooms = event.rooms.map((room) => ({ name: room.name, host: room.host, port: room.port }))
       })
+    },
+    applyInvite(query: string) {
+      const invite = parseRoomInvite(query)
+      if (invite.host) this.hostIp = invite.host
+      if (invite.pin) this.pin = invite.pin
+      if (invite.role) this.inviteRole = invite.role
     },
     async openRoom(pin: string) {
       this.error = ''
@@ -137,7 +148,7 @@ export const useLanStore = defineStore('lan', {
       try {
         await discoverRooms()
       } catch (error) {
-        this.error = error instanceof Error ? error.message : '扫描房间失败'
+        this.error = '浏览器不能直接发现局域网 NSD 服务，请手动输入主机 IP；安卓 App 可自动扫描房间'
         console.error('扫描房间失败', error)
       }
     },
