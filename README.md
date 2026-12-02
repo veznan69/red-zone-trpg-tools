@@ -63,8 +63,11 @@ VITE_BASE_PATH=/你的仓库名/ npm run build
 
 ```bash
 npm install
+npm run cap:sync
 npm run cap:apk
 ```
+
+`cap:sync` 使用 `build:android`，会强制生成相对路径资源（如 `./assets/index.js`），避免 APK 内 WebView 找不到 `/pt/assets/...` 而出现空白页。GitHub Pages 仍可使用默认的 `./`，也可按上面的说明设置 `VITE_BASE_PATH`。
 
 也可先同步再在 Android Studio 中打开：
 

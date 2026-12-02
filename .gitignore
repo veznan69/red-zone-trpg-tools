@@ -31,3 +31,7 @@ red-zone-debug.apk.*
 *.pdf
 *会话记录_*.json
 跑团网页可行性分析_*.json
+red-zone-debug-fixed.apk
+实际使用的环境安装包/
+redzone-*.png
+redzone-ui.xml
